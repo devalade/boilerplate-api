@@ -144,6 +144,30 @@ describe('Tâches', () => {
   })
 })
 
+describe('Documentation', () => {
+  it('décrit toutes les routes de l\'API', async () => {
+    const res = await request(app).get('/openapi.json')
+    assert.equal(res.status, 200)
+    assert.deepEqual(Object.keys(res.body.paths), [
+      '/api/auth/register',
+      '/api/auth/login',
+      '/api/auth/me',
+      '/api/tasks',
+      '/api/tasks/{id}'
+    ])
+    const createTask = res.body.paths['/api/tasks'].post
+    assert.deepEqual(createTask.requestBody.content['application/json'].schema.required, ['title'])
+    assert.ok(createTask.responses[201])
+    assert.ok(res.body.paths['/api/tasks'].get)
+  })
+
+  it('affiche la page de documentation', async () => {
+    const res = await request(app).get('/docs/')
+    assert.equal(res.status, 200)
+    assert.match(res.text, /swagger-ui/)
+  })
+})
+
 describe('WebSocket', () => {
   const server = createServer(app)
   setupWebSocket(server)

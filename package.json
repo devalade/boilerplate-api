@@ -8,7 +8,8 @@
     "seed": "node --env-file=.env seed.js",
     "migrate": "prisma migrate dev && prisma generate",
     "pretest": "DATABASE_URL=file:./test.db prisma migrate deploy",
-    "test": "node --env-file=.env.test --test"
+    "test": "node --env-file=.env.test --test",
+    "openapi": "node --env-file=.env scripts/generate-openapi.js"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",
@@ -21,6 +22,7 @@
     "jsonwebtoken": "^9.0.3",
     "pino-http": "^11.0.0",
     "prisma": "^7.10.1",
+    "swagger-ui-express": "^5.0.1",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },

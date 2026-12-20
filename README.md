@@ -39,6 +39,7 @@ src/
   dtos/                Choisit les champs renvoyés au client
   middlewares/         Authentification, limite de requêtes, erreurs
   websocket/           Le temps réel
+  docs/                La documentation OpenAPI
 tests/                 Les tests de l'API
 ```
 
@@ -74,6 +75,25 @@ Exemple avec Yaak :
 1. `POST /api/auth/login` avec `{ "email": "alice@exemple.com", "password": "motdepasse" }`.
 2. Copiez le `token` de la réponse.
 3. `POST /api/tasks` avec `{ "title": "Ma première tâche" }` et l'en-tête `Authorization`.
+
+## La documentation OpenAPI
+
+La documentation est générée à partir des schémas Zod, dans `src/docs/openapi.js`.
+
+Il y a deux façons de documenter une route :
+
+- La décrire à la main dans `src/docs/openapi.js`.
+- La déclarer avec `route()` : la documentation se génère toute seule. `POST /api/tasks` dans `src/routes/tasks.js` sert d'exemple.
+
+| Adresse ou commande | Rôle |
+| --- | --- |
+| `http://localhost:3000/docs` | La page pour lire et essayer les routes |
+| `http://localhost:3000/openapi.json` | Le document OpenAPI |
+| `npm run openapi` | Écrit le fichier `openapi.json` |
+
+Dans Yaak, importez `openapi.json` pour créer toutes les requêtes d'un coup.
+
+Sur la page `/docs`, cliquez sur « Authorize » et collez votre jeton pour essayer les routes protégées.
 
 ## Le WebSocket
 
@@ -113,7 +133,8 @@ Pour ajouter par exemple des `projects`, copiez ce qui existe pour `tasks` :
 4. Créez `src/services/projects.js`.
 5. Créez `src/controllers/projects.js`.
 6. Créez `src/routes/projects.js` et branchez-le dans `src/app.js`.
-7. Ajoutez des tests dans `tests/`.
+7. Décrivez les routes dans `src/docs/openapi.js`, ou déclarez-les avec `route()`.
+8. Ajoutez des tests dans `tests/`.
 
 ## Les commandes
 
@@ -123,4 +144,5 @@ Pour ajouter par exemple des `projects`, copiez ce qui existe pour `tasks` :
 | `npm start` | Lance le serveur |
 | `npm run seed` | Remplit la base avec des données d'exemple |
 | `npm run migrate` | Crée une migration et régénère le client Prisma |
+| `npm run openapi` | Écrit le fichier `openapi.json` |
 | `npm test` | Lance les tests |
