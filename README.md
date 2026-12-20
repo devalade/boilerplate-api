@@ -1,0 +1,126 @@
+# Boilerplate API Node.js
+
+Un point de départ pour vos projets : Express 5, Prisma 7 (SQLite), Zod 4, une authentification par jeton, un CRUD d'exemple et un WebSocket. Tout est en JavaScript.
+
+## Démarrer
+
+```bash
+npm install
+cp .env.example .env
+npx prisma migrate dev
+npx prisma generate
+npm run seed
+npm run dev
+```
+
+Le serveur écoute sur `http://localhost:3000`.
+
+Comptes créés par `npm run seed` :
+
+| Email | Mot de passe |
+| --- | --- |
+| alice@exemple.com | motdepasse |
+| bob@exemple.com | motdepasse |
+
+Pensez à changer `JWT_SECRET` dans `.env`.
+
+## Les dossiers
+
+```
+prisma/schema.prisma   Les tables de la base
+src/
+  server.js            Démarre le serveur HTTP et le WebSocket
+  app.js               Configure Express et branche les routes
+  routes/              Associe une URL à une fonction du contrôleur
+  controllers/         Orchestre le parcours d'une requête
+  validators/          Les schémas Zod qui vérifient les entrées
+  services/            Les actions métier
+  models/              Les seuls fichiers qui parlent à la base
+  dtos/                Choisit les champs renvoyés au client
+  middlewares/         Authentification, limite de requêtes, erreurs
+  websocket/           Le temps réel
+tests/                 Les tests de l'API
+```
+
+## Le parcours d'une requête
+
+Dans un contrôleur, toujours dans cet ordre :
+
+1. Valider les entrées.
+2. Faire les autres contrôles avant d'écrire dans la base.
+3. Appeler les services qui utilisent ces données.
+4. Répondre au client.
+
+`src/controllers/tasks.js` suit ce parcours.
+
+## Les routes
+
+| Méthode | URL | Rôle | Jeton |
+| --- | --- | --- | --- |
+| GET | `/health` | Vérifie que le serveur répond | Non |
+| POST | `/api/auth/register` | Crée un compte | Non |
+| POST | `/api/auth/login` | Renvoie un jeton | Non |
+| GET | `/api/auth/me` | Renvoie le profil connecté | Oui |
+| GET | `/api/tasks` | Liste mes tâches | Oui |
+| POST | `/api/tasks` | Crée une tâche | Oui |
+| GET | `/api/tasks/:id` | Lit une tâche | Oui |
+| PATCH | `/api/tasks/:id` | Modifie une tâche | Oui |
+| DELETE | `/api/tasks/:id` | Supprime une tâche | Oui |
+
+Pour les routes protégées, ajoutez l'en-tête `Authorization: Bearer <jeton>`.
+
+Exemple avec Yaak :
+
+1. `POST /api/auth/login` avec `{ "email": "alice@exemple.com", "password": "motdepasse" }`.
+2. Copiez le `token` de la réponse.
+3. `POST /api/tasks` avec `{ "title": "Ma première tâche" }` et l'en-tête `Authorization`.
+
+## Le WebSocket
+
+Dans Yaak, créez une requête WebSocket vers :
+
+```
+ws://localhost:3000/ws?token=<jeton>
+```
+
+Le serveur envoie des messages de la forme `{ "event": "...", "data": ... }` :
+
+| Événement | Quand |
+| --- | --- |
+| `connected` | La connexion est acceptée |
+| `task:created` | Une de mes tâches est créée |
+| `task:updated` | Une de mes tâches est modifiée |
+| `task:deleted` | Une de mes tâches est supprimée |
+| `pong` | En réponse au message `{ "event": "ping" }` |
+
+Gardez la connexion ouverte, créez une tâche avec l'API : le message arrive tout de suite.
+
+Pour envoyer un événement depuis un service :
+
+```js
+import { sendToUser } from '../websocket/index.js'
+
+sendToUser(userId, 'task:created', task)
+```
+
+## Ajouter une ressource
+
+Pour ajouter par exemple des `projects`, copiez ce qui existe pour `tasks` :
+
+1. Ajoutez le modèle dans `prisma/schema.prisma`, puis lancez `npx prisma migrate dev` et `npx prisma generate`.
+2. Créez `src/models/project.js`.
+3. Créez `src/validators/projects.js`.
+4. Créez `src/services/projects.js`.
+5. Créez `src/controllers/projects.js`.
+6. Créez `src/routes/projects.js` et branchez-le dans `src/app.js`.
+7. Ajoutez des tests dans `tests/`.
+
+## Les commandes
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Lance le serveur et le relance à chaque modification |
+| `npm start` | Lance le serveur |
+| `npm run seed` | Remplit la base avec des données d'exemple |
+| `npm run migrate` | Crée une migration et régénère le client Prisma |
+| `npm test` | Lance les tests |
