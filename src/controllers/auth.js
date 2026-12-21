@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { validate } from '#validators/validate.js'
 import { registerSchema, loginSchema } from '#validators/auth.js'
 import * as User from '#models/user.js'
 import * as authService from '#services/auth.js'
@@ -6,28 +6,22 @@ import { NotFoundError } from '#errors.js'
 import { toUserDto } from '#dtos/user.js'
 
 export async function register(req, res) {
-  const result = registerSchema.safeParse(req.body)
-  if (!result.success) {
-    return res.status(400).json({ errors: z.flattenError(result.error).fieldErrors })
-  }
+  const data = validate(registerSchema, req.body)
 
-  const existing = await User.findByEmail(result.data.email)
+  const existing = await User.findByEmail(data.email)
   if (existing) {
     return res.status(409).json({ error: 'Email déjà utilisé' })
   }
 
-  const user = await authService.register(result.data)
+  const user = await authService.register(data)
 
   res.status(201).json(toUserDto(user))
 }
 
 export async function login(req, res) {
-  const result = loginSchema.safeParse(req.body)
-  if (!result.success) {
-    return res.status(400).json({ errors: z.flattenError(result.error).fieldErrors })
-  }
+  const data = validate(loginSchema, req.body)
 
-  const token = await authService.login(result.data)
+  const token = await authService.login(data)
   if (!token) {
     return res.status(401).json({ error: 'Email ou mot de passe incorrect' })
   }

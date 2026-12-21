@@ -1,18 +1,15 @@
-import { z } from 'zod'
+import { validate } from '#validators/validate.js'
 import { createTaskSchema, updateTaskSchema } from '#validators/tasks.js'
 import { idParamSchema } from '#validators/params.js'
 import * as Task from '#models/task.js'
 import * as tasksService from '#services/tasks.js'
-import { AppError, NotFoundError } from '#errors.js'
+import { NotFoundError } from '#errors.js'
 
 // Retrouve la tâche de l'URL et vérifie qu'elle appartient à l'utilisateur connecté.
 async function findOwnTask(req) {
-  const params = idParamSchema.safeParse(req.params)
-  if (!params.success) {
-    throw new AppError('Identifiant invalide', 400)
-  }
+  const { id } = validate(idParamSchema, req.params)
 
-  const task = await Task.findById(params.data.id)
+  const task = await Task.findById(id)
   if (!task || task.userId !== req.user.id) {
     throw new NotFoundError('Tâche')
   }
@@ -28,25 +25,19 @@ export async function getOne(req, res) {
 }
 
 export async function create(req, res) {
-  const result = createTaskSchema.safeParse(req.body)
-  if (!result.success) {
-    return res.status(400).json({ errors: z.flattenError(result.error).fieldErrors })
-  }
+  const data = validate(createTaskSchema, req.body)
 
-  const task = await tasksService.create(req.user.id, result.data)
+  const task = await tasksService.create(req.user.id, data)
 
   res.status(201).json(task)
 }
 
 export async function update(req, res) {
-  const result = updateTaskSchema.safeParse(req.body)
-  if (!result.success) {
-    return res.status(400).json({ errors: z.flattenError(result.error).fieldErrors })
-  }
+  const data = validate(updateTaskSchema, req.body)
 
   const task = await findOwnTask(req)
 
-  const updated = await tasksService.update(task, result.data)
+  const updated = await tasksService.update(task, data)
 
   res.json(updated)
 }

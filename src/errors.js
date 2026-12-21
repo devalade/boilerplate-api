@@ -10,3 +10,10 @@ export class NotFoundError extends AppError {
     super(`${resource} introuvable`, 404)
   }
 }
+
+export class ValidationError extends AppError {
+  constructor(errors) {
+    super('Données invalides', 400)
+    this.errors = errors
+  }
+}
