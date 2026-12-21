@@ -7,13 +7,14 @@ import tasksRoutes from '#routes/tasks.js'
 import docsRoutes from '#routes/docs.js'
 import { errorHandler } from '#middlewares/errors.js'
 import { apiLimiter } from '#middlewares/rate-limit.js'
+import { env } from '#env.js'
 
 export const app = express()
 app.use(helmet())
 app.use(cors())
 app.use(apiLimiter)
 app.use(pinoHttp({
-  enabled: process.env.NODE_ENV !== 'test'
+  enabled: env.NODE_ENV !== 'test'
 }))
 app.use(express.json())
 

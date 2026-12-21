@@ -22,7 +22,7 @@ Comptes créés par `npm run seed` :
 | alice@exemple.com | motdepasse |
 | bob@exemple.com | motdepasse |
 
-Pensez à changer `JWT_SECRET` dans `.env`.
+Pensez à changer `JWT_SECRET` dans `.env` (16 caractères au minimum). Le serveur refuse de démarrer si une variable manque ou est invalide.
 
 ## Les dossiers
 
@@ -31,6 +31,7 @@ prisma/schema.prisma   Les tables de la base
 src/
   server.js            Démarre le serveur HTTP et le WebSocket
   app.js               Configure Express et branche les routes
+  env.js               Vérifie les variables d'environnement au démarrage
   routes/              Associe une URL à une fonction du contrôleur
   controllers/         Orchestre le parcours d'une requête
   validators/          Les schémas Zod qui vérifient les entrées
@@ -122,6 +123,8 @@ Le serveur envoie des messages de la forme `{ "event": "...", "data": ... }` :
 | `task:updated` | Une de mes tâches est modifiée |
 | `task:deleted` | Une de mes tâches est supprimée |
 | `pong` | En réponse au message `{ "event": "ping" }` |
+| `echo` | En réponse au message `{ "event": "echo", "data": { "text": "bonjour" } }` |
+| `error` | Le message envoyé est illisible, inconnu ou invalide |
 
 Gardez la connexion ouverte, créez une tâche avec l'API : le message arrive tout de suite.
 
@@ -132,7 +135,8 @@ Le dossier `src/websocket/` :
 | `index.js` | Démarre le WebSocket et suit les étapes d'une connexion |
 | `auth.js` | Vérifie le jeton |
 | `connections.js` | Retient les connexions ouvertes et leur envoie des messages |
-| `messages.js` | Traite les messages envoyés par le client |
+| `messages.js` | Valide avec Zod et traite les messages envoyés par le client |
+| `heartbeat.js` | Ferme les connexions mortes, avec un ping toutes les 30 secondes |
 
 Pour envoyer un événement depuis un service :
 

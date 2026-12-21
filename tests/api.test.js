@@ -208,6 +208,27 @@ describe('WebSocket', () => {
     socket.close()
   })
 
+  it('refuse un message invalide', async () => {
+    const token = await login('alice@exemple.com')
+    const socket = connect(token)
+    await nextMessage(socket)
+
+    socket.send(JSON.stringify({ event: 'echo', data: { text: '' } }))
+    const invalid = await nextMessage(socket)
+    assert.equal(invalid.event, 'error')
+    assert.ok(invalid.data.errors.text)
+
+    socket.send(JSON.stringify({ event: 'inconnu' }))
+    const unknown = await nextMessage(socket)
+    assert.equal(unknown.data.message, 'Événement inconnu')
+
+    socket.send(JSON.stringify({ event: 'echo', data: { text: 'bonjour' } }))
+    const echo = await nextMessage(socket)
+    assert.deepEqual(echo, { event: 'echo', data: { text: 'bonjour' } })
+
+    socket.close()
+  })
+
   it('répond pong à un ping', async () => {
     const token = await login('alice@exemple.com')
     const socket = connect(token)

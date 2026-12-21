@@ -1,6 +1,7 @@
 import argon2 from 'argon2'
 import jwt from 'jsonwebtoken'
 import * as User from '#models/user.js'
+import { env } from '#env.js'
 
 export async function register({ email, name, password }) {
   const passwordHash = await argon2.hash(password)
@@ -15,7 +16,7 @@ export async function login({ email, password }) {
   }
   return jwt.sign(
     { id: user.id },
-    process.env.JWT_SECRET,
+    env.JWT_SECRET,
     { expiresIn: '24h' }
   )
 }
