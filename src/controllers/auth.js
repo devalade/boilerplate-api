@@ -2,7 +2,7 @@ import { validate } from '#validators/validate.js'
 import { registerSchema, loginSchema } from '#validators/auth.js'
 import * as User from '#models/user.js'
 import * as authService from '#services/auth.js'
-import { NotFoundError } from '#errors.js'
+import { ConflictError, NotFoundError, UnauthorizedError } from '#errors.js'
 import { toUserDto } from '#dtos/user.js'
 
 export async function register(req, res) {
@@ -10,7 +10,7 @@ export async function register(req, res) {
 
   const existing = await User.findByEmail(data.email)
   if (existing) {
-    return res.status(409).json({ error: 'Email déjà utilisé' })
+    throw new ConflictError('Email déjà utilisé')
   }
 
   const user = await authService.register(data)
@@ -23,7 +23,7 @@ export async function login(req, res) {
 
   const token = await authService.login(data)
   if (!token) {
-    return res.status(401).json({ error: 'Email ou mot de passe incorrect' })
+    throw new UnauthorizedError('Email ou mot de passe incorrect')
   }
 
   res.json({ token })

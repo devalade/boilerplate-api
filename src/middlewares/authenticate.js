@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import { UnauthorizedError } from '#errors.js'
 
 const SECRET = process.env.JWT_SECRET
 
@@ -7,9 +8,8 @@ export function authenticate(req, res, next) {
   const token = header.replace('Bearer ', '')
   try {
     req.user = jwt.verify(token, SECRET)
-    next()
   } catch {
-    res.status(401)
-      .json({ error: 'Jeton invalide' })
+    throw new UnauthorizedError('Jeton invalide')
   }
+  next()
 }
