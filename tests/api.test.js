@@ -207,4 +207,16 @@ describe('WebSocket', () => {
 
     socket.close()
   })
+
+  it('répond pong à un ping', async () => {
+    const token = await login('alice@exemple.com')
+    const socket = connect(token)
+    await nextMessage(socket)
+
+    socket.send(JSON.stringify({ event: 'ping' }))
+    const message = await nextMessage(socket)
+    assert.equal(message.event, 'pong')
+
+    socket.close()
+  })
 })

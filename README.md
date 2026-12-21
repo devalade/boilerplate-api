@@ -125,6 +125,15 @@ Le serveur envoie des messages de la forme `{ "event": "...", "data": ... }` :
 
 Gardez la connexion ouverte, créez une tâche avec l'API : le message arrive tout de suite.
 
+Le dossier `src/websocket/` :
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.js` | Démarre le WebSocket et suit les étapes d'une connexion |
+| `auth.js` | Vérifie le jeton |
+| `connections.js` | Retient les connexions ouvertes et leur envoie des messages |
+| `messages.js` | Traite les messages envoyés par le client |
+
 Pour envoyer un événement depuis un service :
 
 ```js

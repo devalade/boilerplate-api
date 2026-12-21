@@ -1,56 +1,30 @@
-import { WebSocketServer, WebSocket } from 'ws'
-import jwt from 'jsonwebtoken'
+import { WebSocketServer } from 'ws'
+import { getUserId } from '#websocket/auth.js'
+import { addConnection, send } from '#websocket/connections.js'
+import { handleMessage } from '#websocket/messages.js'
 
-let wss
+export { sendToUser } from '#websocket/connections.js'
 
 // Branche le WebSocket sur le serveur HTTP, à l'adresse /ws.
 // Le client se connecte avec son jeton : ws://localhost:3000/ws?token=...
 export function setupWebSocket(server) {
-  wss = new WebSocketServer({ server, path: '/ws' })
+  const wss = new WebSocketServer({ server, path: '/ws' })
 
   wss.on('connection', (socket, req) => {
-    const url = new URL(req.url, 'http://localhost')
-    const token = url.searchParams.get('token') ?? ''
-
-    try {
-      const user = jwt.verify(token, process.env.JWT_SECRET)
-      socket.userId = user.id
-    } catch {
+    // 1. Vérifier le jeton.
+    const userId = getUserId(req)
+    if (!userId) {
       socket.close(1008, 'Jeton invalide')
       return
     }
 
-    send(socket, 'connected', { userId: socket.userId })
+    // 2. Enregistrer la connexion pour pouvoir lui écrire plus tard.
+    addConnection(socket, userId)
+    send(socket, 'connected', { userId })
 
+    // 3. Écouter les messages envoyés par le client.
     socket.on('message', (raw) => {
-      const message = parseMessage(raw)
-      if (message?.event === 'ping') {
-        send(socket, 'pong', null)
-      }
+      handleMessage(socket, raw)
     })
   })
-}
-
-// Envoie un événement à toutes les connexions d'un utilisateur.
-export function sendToUser(userId, event, data) {
-  if (!wss) {
-    return
-  }
-  for (const socket of wss.clients) {
-    if (socket.userId === userId && socket.readyState === WebSocket.OPEN) {
-      send(socket, event, data)
-    }
-  }
-}
-
-function send(socket, event, data) {
-  socket.send(JSON.stringify({ event, data }))
-}
-
-function parseMessage(raw) {
-  try {
-    return JSON.parse(raw.toString())
-  } catch {
-    return null
-  }
 }
