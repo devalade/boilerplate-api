@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { registerSchema, loginSchema } from '../validators/auth.js'
-import { updateTaskSchema } from '../validators/tasks.js'
-import { userSchema, taskSchema, errorSchema, validationErrorSchema, toSchema } from './schemas.js'
-import { documentedPaths } from './route.js'
+import { registerSchema, loginSchema } from '#validators/auth.js'
+import { updateTaskSchema } from '#validators/tasks.js'
+import { userSchema, taskSchema, errorSchema, validationErrorSchema, toSchema } from '#docs/schemas.js'
+import { documentedPaths } from '#docs/route.js'
 
 // La documentation est générée à partir des schémas Zod des validateurs.
 // Quand un validateur change, la documentation change avec lui.

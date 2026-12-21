@@ -2,11 +2,11 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
-import authRoutes from './routes/auth.js'
-import tasksRoutes from './routes/tasks.js'
-import docsRoutes from './routes/docs.js'
-import { errorHandler } from './middlewares/errors.js'
-import { apiLimiter } from './middlewares/rate-limit.js'
+import authRoutes from '#routes/auth.js'
+import tasksRoutes from '#routes/tasks.js'
+import docsRoutes from '#routes/docs.js'
+import { errorHandler } from '#middlewares/errors.js'
+import { apiLimiter } from '#middlewares/rate-limit.js'
 
 export const app = express()
 app.use(helmet())

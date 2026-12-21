@@ -1,4 +1,4 @@
-import { toSchema, errorSchema, validationErrorSchema } from './schemas.js'
+import { toSchema, errorSchema, validationErrorSchema } from '#docs/schemas.js'
 
 // Les routes déclarées avec route(), rangées comme dans un document OpenAPI.
 export const documentedPaths = {}

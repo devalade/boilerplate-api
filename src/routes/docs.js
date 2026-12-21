@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import swaggerUi from 'swagger-ui-express'
-import { buildOpenapiDocument } from '../docs/openapi.js'
+import { buildOpenapiDocument } from '#docs/openapi.js'
 
 const router = Router()
 

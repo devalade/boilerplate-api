@@ -1,9 +1,9 @@
 import { Router } from 'express'
-import * as tasks from '../controllers/tasks.js'
-import { authenticate } from '../middlewares/authenticate.js'
-import { createTaskSchema } from '../validators/tasks.js'
-import { taskSchema } from '../docs/schemas.js'
-import { route } from '../docs/route.js'
+import * as tasks from '#controllers/tasks.js'
+import { authenticate } from '#middlewares/authenticate.js'
+import { createTaskSchema } from '#validators/tasks.js'
+import { taskSchema } from '#docs/schemas.js'
+import { route } from '#docs/route.js'
 
 const router = Router()
 router.use(authenticate)

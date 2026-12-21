@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
-import { app } from './app.js'
-import { setupWebSocket } from './websocket/index.js'
+import { app } from '#app.js'
+import { setupWebSocket } from '#websocket/index.js'
 
 const port = process.env.PORT ?? 3000
 

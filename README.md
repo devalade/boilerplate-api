@@ -43,6 +43,15 @@ src/
 tests/                 Les tests de l'API
 ```
 
+## Les imports
+
+Le caractère `#` remplace le dossier `src/`, grâce au champ `imports` de `package.json`. Plus besoin de compter les `../` :
+
+```js
+import * as Task from '#models/task.js'
+import { prisma } from '#prisma.js'
+```
+
 ## Le parcours d'une requête
 
 Dans un contrôleur, toujours dans cet ordre :

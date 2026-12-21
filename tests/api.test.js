@@ -5,10 +5,10 @@ import { once } from 'node:events'
 import request from 'supertest'
 import argon2 from 'argon2'
 import { WebSocket } from 'ws'
-import { app } from '../src/app.js'
-import { setupWebSocket } from '../src/websocket/index.js'
-import { apiLimiter, loginLimiter } from '../src/middlewares/rate-limit.js'
-import { prisma } from '../src/prisma.js'
+import { app } from '#app.js'
+import { setupWebSocket } from '#websocket/index.js'
+import { apiLimiter, loginLimiter } from '#middlewares/rate-limit.js'
+import { prisma } from '#prisma.js'
 
 beforeEach(async () => {
   await apiLimiter.resetKey('127.0.0.1')

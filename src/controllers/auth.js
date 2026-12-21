@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { registerSchema, loginSchema } from '../validators/auth.js'
-import * as User from '../models/user.js'
-import * as authService from '../services/auth.js'
-import { NotFoundError } from '../errors.js'
-import { toUserDto } from '../dtos/user.js'
+import { registerSchema, loginSchema } from '#validators/auth.js'
+import * as User from '#models/user.js'
+import * as authService from '#services/auth.js'
+import { NotFoundError } from '#errors.js'
+import { toUserDto } from '#dtos/user.js'
 
 export async function register(req, res) {
   const result = registerSchema.safeParse(req.body)

@@ -1,5 +1,5 @@
 import argon2 from 'argon2'
-import { prisma } from './src/prisma.js'
+import { prisma } from '#prisma.js'
 
 await prisma.task.deleteMany()
 await prisma.user.deleteMany()

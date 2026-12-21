@@ -1,5 +1,5 @@
-import * as Task from '../models/task.js'
-import { sendToUser } from '../websocket/index.js'
+import * as Task from '#models/task.js'
+import { sendToUser } from '#websocket/index.js'
 
 // Chaque action écrit dans la base, puis prévient l'utilisateur en temps réel.
 

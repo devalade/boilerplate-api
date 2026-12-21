@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { createTaskSchema, updateTaskSchema } from '../validators/tasks.js'
-import { idParamSchema } from '../validators/params.js'
-import * as Task from '../models/task.js'
-import * as tasksService from '../services/tasks.js'
-import { AppError, NotFoundError } from '../errors.js'
+import { createTaskSchema, updateTaskSchema } from '#validators/tasks.js'
+import { idParamSchema } from '#validators/params.js'
+import * as Task from '#models/task.js'
+import * as tasksService from '#services/tasks.js'
+import { AppError, NotFoundError } from '#errors.js'
 
 // Retrouve la tâche de l'URL et vérifie qu'elle appartient à l'utilisateur connecté.
 async function findOwnTask(req) {
