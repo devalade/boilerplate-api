@@ -9,7 +9,7 @@
     "migrate": "prisma migrate dev && prisma generate",
     "pretest": "DATABASE_URL=file:./test.db prisma migrate deploy",
     "test": "node --env-file=.env.test --test",
-    "openapi": "node --env-file=.env scripts/generate-openapi.js"
+    "openapi": "node --env-file=.env lib/generate-openapi.js"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",

@@ -41,6 +41,7 @@ src/
   websocket/           Le temps réel
   docs/                La documentation OpenAPI
 tests/                 Les tests de l'API
+lib/                   Les outils en ligne de commande (génération d'openapi.json)
 ```
 
 ## Les imports
