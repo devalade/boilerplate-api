@@ -3,11 +3,14 @@ import { registerSchema, loginSchema } from '#validators/auth.js'
 import * as User from '#models/user.js'
 import * as authService from '#services/auth.js'
 import { ConflictError, NotFoundError, UnauthorizedError } from '#errors.js'
-import { toUserDto } from '#dtos/user.js'
+import { toUserDto } from '#dtos/user.dto.js'
 
+// Creer un compte
 export async function register(req, res) {
+  // validation des données
   const data = validate(registerSchema, req.body)
 
+  // Verifie que notre utilisateur n'a pas de compte
   const existing = await User.findByEmail(data.email)
   if (existing) {
     throw new ConflictError('Email déjà utilisé')

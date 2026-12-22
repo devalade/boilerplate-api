@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import * as auth from '#controllers/auth.js'
+import * as auth from '#controllers/user.js'
 import { authenticate } from '#middlewares/authenticate.js'
 import { loginLimiter } from '#middlewares/rate-limit.js'
 
