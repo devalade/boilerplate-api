@@ -12,6 +12,13 @@ export function findById(id) {
   })
 }
 
+export function updateAvatar(id, avatar) {
+  return prisma.user.update({
+    where: { id },
+    data: { avatar }
+  })
+}
+
 export function create(data) {
   return prisma.user.create({ data })
 }

@@ -18,7 +18,7 @@ beforeEach(async () => {
   const passwordHash = await argon2.hash('motdepasse')
   await prisma.user.createMany({
     data: [
-      { email: 'alice@exemple.com', name: 'Alice', passwordHash },
+      { email: 'alice@exemple.com', name: 'Alice', role: 'ADMIN', passwordHash },
       { email: 'bob@exemple.com', name: 'Bob', passwordHash }
     ]
   })

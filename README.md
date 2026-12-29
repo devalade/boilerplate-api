@@ -17,10 +17,10 @@ Le serveur écoute sur `http://localhost:3000`.
 
 Comptes créés par `npm run seed` :
 
-| Email | Mot de passe |
-| --- | --- |
-| alice@exemple.com | motdepasse |
-| bob@exemple.com | motdepasse |
+| Email | Mot de passe | Rôle |
+| --- | --- | --- |
+| alice@exemple.com | motdepasse | ADMIN |
+| bob@exemple.com | motdepasse | USER |
 
 Pensez à changer `JWT_SECRET` dans `.env` (16 caractères au minimum). Le serveur refuse de démarrer si une variable manque ou est invalide.
 
@@ -38,7 +38,7 @@ src/
   services/            Les actions métier
   models/              Les seuls fichiers qui parlent à la base
   dtos/                Choisit les champs renvoyés au client
-  middlewares/         Authentification, limite de requêtes, erreurs
+  middlewares/         Authentification, permissions, envoi de fichiers, limite de requêtes, erreurs
   utils/               Les outils réutilisables, comme QueryBuilderSearch
   websocket/           Le temps réel
   docs/                La documentation OpenAPI
@@ -79,12 +79,16 @@ Dans un contrôleur, toujours dans cet ordre :
 | POST | `/api/auth/refresh` | Échange le jeton de rafraîchissement | Non |
 | POST | `/api/auth/logout` | Ferme la session | Non |
 | GET | `/api/auth/me` | Renvoie le profil connecté | Oui |
+| PUT | `/api/auth/me/avatar` | Change ma photo de profil | Oui |
 | GET | `/api/tasks` | Liste mes tâches | Oui |
 | POST | `/api/tasks` | Crée une tâche | Oui |
 | GET | `/api/tasks/:id` | Lit une tâche | Oui |
 | PATCH | `/api/tasks/:id` | Modifie une tâche | Oui |
 | DELETE | `/api/tasks/:id` | Supprime une tâche | Oui |
 | GET | `/api/posts` | Liste les articles | Non |
+| POST | `/api/posts` | Crée un article | Oui, ADMIN |
+| DELETE | `/api/posts/:id` | Supprime un article | Oui, ADMIN |
+| GET | `/uploads/:fichier` | Renvoie une image envoyée | Non |
 
 Pour les routes protégées, ajoutez l'en-tête `Authorization: Bearer <jeton>`.
 
@@ -119,6 +123,48 @@ function refreshSession() {
 ```
 
 `sendRefresh()` est votre fonction qui appelle `/api/auth/refresh` et enregistre les deux jetons reçus.
+
+## Les rôles et les permissions
+
+Chaque utilisateur a un rôle, `USER` ou `ADMIN`. `src/utils/permissions.js` donne à chaque rôle ses permissions. La route demande une permission, pas un rôle :
+
+```js
+router.post('/', authenticate, authorize('post:create'), PostController.create)
+```
+
+- 401 : le serveur ne sait pas qui vous êtes.
+- 403 : il sait qui vous êtes, mais vous n'avez pas la permission.
+
+Un compte créé avec `/api/auth/register` est toujours `USER`. Pour changer un rôle, utilisez `npm run studio`. Le rôle est lu dans la base à chaque requête : le changement est immédiat.
+
+Une permission ne dit pas à qui appartient une ligne. Pour les tâches, `findOwnTask()` fait ce contrôle dans le contrôleur.
+
+## L'envoi de fichiers
+
+`PUT /api/auth/me/avatar` reçoit une image PNG, JPEG ou WebP de 2 Mo au maximum. Dans Yaak, choisissez un corps « Multipart » avec un champ `avatar` de type fichier.
+
+1. `uploadImage('avatar')` lit le fichier avec Multer et refuse les fichiers trop lourds.
+2. Le contrôleur vérifie que c'est bien une image, avec ses premiers octets. Le nom et le type envoyés par le client peuvent mentir.
+3. Le service écrit le fichier dans `uploads/` avec un nom aléatoire, enregistre ce nom dans la base et supprime l'ancienne image.
+
+La base garde le nom du fichier, pas son contenu. La réponse contient `avatarUrl`, par exemple `/uploads/3f0c.png`. Ces images sont publiques : n'y mettez pas de documents privés.
+
+## Les erreurs
+
+Avec `npm run dev`, chaque erreur explique ce qui s'est passé :
+
+```json
+{
+  "error": "Jeton invalide",
+  "why": "La requête n'est pas authentifiée, ou les identifiants sont faux.",
+  "cause": "Jeton invalide (src/middlewares/authenticate.middleware.js:10)",
+  "fix": "Connectez-vous avec POST /api/auth/login, puis envoyez l'en-tête Authorization: Bearer <jeton>."
+}
+```
+
+Avec `npm start`, le client reçoit seulement `error` ou `errors` : `NODE_ENV` vaut `production` par défaut, pour ne rien révéler du code.
+
+Pour expliquer une nouvelle erreur, ajoutez une ligne dans `src/utils/explain-error.js`.
 
 ## Les règles unique et exists
 

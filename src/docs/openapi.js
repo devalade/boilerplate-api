@@ -1,5 +1,5 @@
 import { registerSchema, loginSchema, refreshTokenSchema } from '#validators/auth.validator.js'
-import { listQueriesSchema } from '#validators/post.validator.js'
+import { createPostSchema, listQueriesSchema } from '#validators/post.validator.js'
 import { createTaskSchema, listTasksSchema, updateTaskSchema } from '#validators/task.validator.js'
 import { userSchema, taskSchema, postSchema, metaSchema, tokensSchema, errorSchema, validationErrorSchema, toSchema } from '#docs/schemas.js'
 
@@ -41,6 +41,7 @@ function page(description, name) {
 
 const invalid = response('Données invalides', ref('ValidationError'))
 const unauthorized = response('Jeton manquant ou invalide', ref('Error'))
+const forbidden = response('Permission manquante', ref('Error'))
 const notFound = response('Ressource introuvable', ref('Error'))
 
 const withToken = [{ bearerAuth: [] }]
@@ -74,6 +75,7 @@ export const openapiDocument = {
       User: toSchema(userSchema),
       Task: toSchema(taskSchema),
       Post: toSchema(postSchema),
+      CreatePostInput: toSchema(createPostSchema),
       Meta: toSchema(metaSchema),
       RegisterInput: toSchema(registerSchema),
       LoginInput: toSchema(loginSchema),
@@ -145,6 +147,32 @@ export const openapiDocument = {
         }
       }
     },
+    '/api/auth/me/avatar': {
+      put: {
+        tags: ['Authentification'],
+        summary: 'Changer ma photo de profil',
+        security: withToken,
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['avatar'],
+                properties: { avatar: { type: 'string', format: 'binary' } }
+              }
+            }
+          }
+        },
+        responses: {
+          200: response('Profil modifié', ref('User')),
+          400: response('Image absente ou format refusé', ref('Error')),
+          401: unauthorized,
+          404: notFound,
+          413: response('Image de plus de 2 Mo', ref('Error'))
+        }
+      }
+    },
     '/api/tasks': {
       get: {
         tags: ['Tâches'],
@@ -212,6 +240,33 @@ export const openapiDocument = {
         responses: {
           200: page('Liste des articles', 'Post'),
           400: invalid
+        }
+      },
+      post: {
+        tags: ['Articles'],
+        summary: 'Créer un article (ADMIN)',
+        security: withToken,
+        requestBody: body('CreatePostInput'),
+        responses: {
+          201: response('Article créé', ref('Post')),
+          400: invalid,
+          401: unauthorized,
+          403: forbidden
+        }
+      }
+    },
+    '/api/posts/{id}': {
+      parameters: [idParam],
+      delete: {
+        tags: ['Articles'],
+        summary: 'Supprimer un article (ADMIN)',
+        security: withToken,
+        responses: {
+          204: response('Article supprimé'),
+          400: invalid,
+          401: unauthorized,
+          403: forbidden,
+          404: notFound
         }
       }
     }

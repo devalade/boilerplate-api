@@ -5,7 +5,9 @@ import { z } from 'zod'
 export const userSchema = z.object({
   id: z.number().int(),
   email: z.email(),
-  name: z.string()
+  name: z.string(),
+  role: z.enum(['USER', 'ADMIN']),
+  avatarUrl: z.string().nullable()
 })
 
 export const taskSchema = z.object({
@@ -33,12 +35,21 @@ export const tokensSchema = z.object({
   refreshToken: z.string()
 })
 
+// Présents en développement seulement.
+const helpFields = {
+  why: z.string().optional(),
+  cause: z.string().optional(),
+  fix: z.string().optional()
+}
+
 export const errorSchema = z.object({
-  error: z.string()
+  error: z.string(),
+  ...helpFields
 })
 
 export const validationErrorSchema = z.object({
-  errors: z.record(z.string(), z.array(z.string()))
+  errors: z.record(z.string(), z.array(z.string())),
+  ...helpFields
 })
 
 // Transforme un schéma Zod en schéma JSON pour OpenAPI.

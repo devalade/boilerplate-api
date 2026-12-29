@@ -13,9 +13,11 @@ describe('Documentation', () => {
       '/api/auth/refresh',
       '/api/auth/logout',
       '/api/auth/me',
+      '/api/auth/me/avatar',
       '/api/tasks',
       '/api/tasks/{id}',
-      '/api/posts'
+      '/api/posts',
+      '/api/posts/{id}'
     ])
     const createTask = res.body.paths['/api/tasks'].post
     assert.deepEqual(createTask.requestBody.content['application/json'].schema, {

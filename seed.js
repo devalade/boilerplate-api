@@ -6,7 +6,7 @@ await prisma.user.deleteMany()
 
 const passwordHash = await argon2.hash('motdepasse')
 const alice = await prisma.user.create({
-  data: { email: 'alice@exemple.com', name: 'Alice', passwordHash }
+  data: { email: 'alice@exemple.com', name: 'Alice', role: 'ADMIN', passwordHash }
 })
 await prisma.user.create({
   data: { email: 'bob@exemple.com', name: 'Bob', passwordHash }

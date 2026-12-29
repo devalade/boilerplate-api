@@ -44,6 +44,20 @@ export class NotFoundError extends AppError {
   }
 }
 
+// 413 : le fichier envoyé est trop lourd.
+export class PayloadTooLargeError extends AppError {
+  constructor(message = 'Fichier trop lourd') {
+    super(message, 413)
+  }
+}
+
+// 429 : le client a envoyé trop de requêtes.
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Trop de requêtes') {
+    super(message, 429)
+  }
+}
+
 // 409 : la demande est en conflit avec l'état actuel, par exemple un email déjà pris.
 export class ConflictError extends AppError {
   constructor(message = 'Conflit') {

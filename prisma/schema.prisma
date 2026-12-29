@@ -6,11 +6,18 @@ datasource db {
   provider = "sqlite"
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id            Int            @id @default(autoincrement())
   email         String         @unique
   name          String
   passwordHash  String
+  role          Role           @default(USER)
+  avatar        String?
   tasks         Task[]
   refreshTokens RefreshToken[]
 }

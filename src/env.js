@@ -6,8 +6,9 @@ import { z } from 'zod'
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1),
+  UPLOAD_DIR: z.string().min(1).default('uploads'),
   JWT_SECRET: z.string().min(16),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development')
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('production')
 })
 
 const result = envSchema.safeParse(process.env)
