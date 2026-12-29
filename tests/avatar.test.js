@@ -8,12 +8,12 @@ import { login } from './helpers.js'
 
 const png = Buffer.from('89504e470d0a1a0a00000000', 'hex')
 
-async function sendAvatar(buffer, field = 'avatar') {
+async function sendAvatar(buffer, { field = 'avatar', contentType = 'image/png' } = {}) {
   const token = await login('bob@exemple.com')
   return request(app)
     .put('/api/auth/me/avatar')
     .set('Authorization', `Bearer ${token}`)
-    .attach(field, buffer, { filename: '../photo.png', contentType: 'image/png' })
+    .attach(field, buffer, { filename: '../photo.png', contentType })
 }
 
 describe('Photo de profil', () => {
@@ -35,15 +35,22 @@ describe('Photo de profil', () => {
     assert.equal((await request(app).get(second.body.avatarUrl)).status, 200)
   })
 
-  it('refuse un faux PNG, un mauvais champ et une requête sans fichier', async () => {
-    assert.equal((await sendAvatar(Buffer.from('<script>'))).status, 400)
-    assert.equal((await sendAvatar(png, 'photo')).status, 400)
+  it('refuse un autre type de fichier, un mauvais champ et une requête sans fichier', async () => {
+    assert.equal((await sendAvatar(Buffer.from('<script>'), { contentType: 'text/html' })).status, 400)
+    assert.equal((await sendAvatar(png, { field: 'photo' })).status, 400)
 
     const token = await login('bob@exemple.com')
     const empty = await request(app)
       .put('/api/auth/me/avatar')
       .set('Authorization', `Bearer ${token}`)
     assert.equal(empty.status, 400)
+  })
+
+  it('sert un faux PNG comme une image, jamais comme une page', async () => {
+    const sent = await sendAvatar(Buffer.from('<script>'))
+    const image = await request(app).get(sent.body.avatarUrl)
+    assert.equal(image.headers['content-type'], 'image/png')
+    assert.equal(image.headers['x-content-type-options'], 'nosniff')
   })
 
   it('refuse une image de plus de 2 Mo', async () => {

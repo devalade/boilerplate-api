@@ -3,9 +3,8 @@ import { registerSchema, loginSchema, refreshTokenSchema } from '#validators/aut
 import * as User from '#models/user.model.js'
 import * as authService from '#services/auth.service.js'
 import * as avatarService from '#services/avatar.service.js'
-import { BadRequestError, NotFoundError } from '#errors.js'
+import { NotFoundError } from '#errors.js'
 import { toUserDto } from '#dtos/user.dto.js'
-import { findImageExtension } from '#utils/files.js'
 
 export async function register(req, res) {
   const data = await validateAsync(registerSchema, req.body)
@@ -44,17 +43,12 @@ export async function getMe(req, res) {
 }
 
 export async function updateAvatar(req, res) {
-  const extension = req.file && findImageExtension(req.file.buffer)
-  if (!extension) {
-    throw new BadRequestError('Envoyez une image PNG, JPEG ou WebP dans le champ avatar')
-  }
-
   const user = await User.findById(req.user.id)
   if (!user) {
     throw new NotFoundError('Utilisateur')
   }
 
-  const updated = await avatarService.replace(user, req.file.buffer, extension)
+  const updated = await avatarService.replace(user, req.file)
 
   res.json(toUserDto(updated))
 }

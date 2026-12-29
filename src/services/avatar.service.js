@@ -3,8 +3,8 @@ import { removeFile, saveFile } from '#utils/files.js'
 
 // L'ancienne image est supprimée en dernier : si l'écriture échoue avant, elle reste valable.
 
-export async function replace(user, buffer, extension) {
-  const avatar = await saveFile(buffer, extension)
+export async function replace(user, file) {
+  const avatar = await saveFile(file)
   const updated = await User.updateAvatar(user.id, avatar)
   if (user.avatar) {
     await removeFile(user.avatar)
