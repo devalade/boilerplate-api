@@ -1,10 +1,10 @@
 import { WebSocketServer } from 'ws'
-import { getUserId } from '#websocket/auth.js'
-import { addConnection, send } from '#websocket/connections.js'
+import { getUserId } from '#websocket/core/auth.js'
+import { addConnection, send } from '#websocket/core/connections.js'
 import router from '#websocket/messages.js'
-import { startHeartbeat, watchConnection } from '#websocket/heartbeat.js'
+import { startHeartbeat, watchConnection } from '#websocket/core/heartbeat.js'
 
-export { sendToUser } from '#websocket/connections.js'
+export { sendToUser } from '#websocket/core/connections.js'
 
 // Branche le WebSocket sur le serveur HTTP, à l'adresse /ws.
 // Le client se connecte avec son jeton : ws://localhost:3000/ws?token=...

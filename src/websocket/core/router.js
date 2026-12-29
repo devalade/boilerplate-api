@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { send } from '#websocket/connections.js'
+import { send } from '#websocket/core/connections.js'
 
 const messageSchema = z.object({
   event: z.string(),

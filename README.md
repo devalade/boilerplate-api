@@ -39,18 +39,22 @@ src/
   models/              Les seuls fichiers qui parlent à la base
   dtos/                Choisit les champs renvoyés au client
   middlewares/         Authentification, limite de requêtes, erreurs
+  utils/               Les outils réutilisables, comme QueryBuilderSearch
   websocket/           Le temps réel
   docs/                La documentation OpenAPI
 tests/                 Les tests de l'API
+lint/                  Les règles de code propres au projet
 lib/                   Les outils en ligne de commande (génération d'openapi.json)
 ```
+
+Les fichiers portent le nom de la ressource au singulier, puis leur rôle : `task.router.js`, `task.controller.js`, `task.service.js`, `task.model.js`, `task.validator.js`.
 
 ## Les imports
 
 Le caractère `#` remplace le dossier `src/`, grâce au champ `imports` de `package.json`. Plus besoin de compter les `../` :
 
 ```js
-import * as Task from '#models/task.js'
+import * as Task from '#models/task.model.js'
 import { prisma } from '#prisma.js'
 ```
 
@@ -63,7 +67,7 @@ Dans un contrôleur, toujours dans cet ordre :
 3. Appeler les services qui utilisent ces données.
 4. Répondre au client.
 
-`src/controllers/tasks.js` suit ce parcours.
+`src/controllers/task.controller.js` suit ce parcours.
 
 ## Les routes
 
@@ -71,13 +75,16 @@ Dans un contrôleur, toujours dans cet ordre :
 | --- | --- | --- | --- |
 | GET | `/health` | Vérifie que le serveur répond | Non |
 | POST | `/api/auth/register` | Crée un compte | Non |
-| POST | `/api/auth/login` | Renvoie un jeton | Non |
+| POST | `/api/auth/login` | Ouvre une session et renvoie les jetons | Non |
+| POST | `/api/auth/refresh` | Échange le jeton de rafraîchissement | Non |
+| POST | `/api/auth/logout` | Ferme la session | Non |
 | GET | `/api/auth/me` | Renvoie le profil connecté | Oui |
 | GET | `/api/tasks` | Liste mes tâches | Oui |
 | POST | `/api/tasks` | Crée une tâche | Oui |
 | GET | `/api/tasks/:id` | Lit une tâche | Oui |
 | PATCH | `/api/tasks/:id` | Modifie une tâche | Oui |
 | DELETE | `/api/tasks/:id` | Supprime une tâche | Oui |
+| GET | `/api/posts` | Liste les articles | Non |
 
 Pour les routes protégées, ajoutez l'en-tête `Authorization: Bearer <jeton>`.
 
@@ -87,14 +94,89 @@ Exemple avec Yaak :
 2. Copiez le `token` de la réponse.
 3. `POST /api/tasks` avec `{ "title": "Ma première tâche" }` et l'en-tête `Authorization`.
 
+## La session
+
+`POST /api/auth/login` renvoie deux jetons :
+
+| Jeton | Durée | Rôle |
+| --- | --- | --- |
+| `token` | 30 minutes | À envoyer dans `Authorization` à chaque requête |
+| `refreshToken` | 7 jours | À envoyer à `/api/auth/refresh` pour recevoir deux nouveaux jetons |
+
+Un `refreshToken` ne sert qu'une fois : gardez toujours le dernier reçu. Si un ancien revient, la session est fermée et il faut se reconnecter.
+
+Côté client, quand une requête reçoit une réponse 401, rafraîchissez puis recommencez une fois. Partagez la même demande entre toutes les requêtes, sinon deux rafraîchissements simultanés ferment la session :
+
+```js
+let refreshing = null
+
+function refreshSession() {
+  refreshing ??= sendRefresh().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+```
+
+`sendRefresh()` est votre fonction qui appelle `/api/auth/refresh` et enregistre les deux jetons reçus.
+
+## Les règles unique et exists
+
+`src/utils/db-rules.js` ajoute deux règles Zod qui interrogent la base à travers un modèle :
+
+```js
+email: z.email().check(unique(User.findByEmail, 'Email déjà utilisé'))
+projectId: z.int().check(exists(Project.findById, 'Projet introuvable'))
+```
+
+Utilisez alors `await validateAsync(schema, data)` au lieu de `validate(schema, data)`. L'erreur arrive avec celles des autres champs, dans une réponse 400.
+
+- Gardez `@unique` dans le schéma Prisma : deux requêtes simultanées peuvent passer `unique()` ensemble. La base refuse alors la deuxième, qui reçoit une réponse 409.
+- `exists()` ne vérifie pas à qui appartient la ligne. Faites ce contrôle dans le contrôleur.
+
+## La recherche
+
+`QueryBuilderSearch` (`src/utils/query-builder-search.js`) construit les options de `findMany()`. Utilisez-le dans un modèle, comme dans `src/models/post.model.js` :
+
+```js
+const options = new QueryBuilderSearch()
+  .search(search, { textFields: ['titre', 'contenu'], numberFields: ['id'] })
+  .sort(sort)
+  .paginate({ page, take })
+  .build()
+
+const posts = await prisma.post.findMany(options)
+const total = await prisma.post.count({ where: options.where })
+```
+
+Pour limiter les résultats à un utilisateur, ajoutez `.where({ userId })`.
+
+Pour chercher dans une relation, écrivez le chemin avec des points : `'user.name'`, ou `'tasks.some.title'` si la relation contient plusieurs lignes.
+
+Le client choisit le tri avec `sort`. Un `-` devant le champ inverse l'ordre. Les champs autorisés sont listés dans le validateur avec `z.enum()` : tout autre champ reçoit une réponse 400.
+
+Exemples :
+
+- `GET /api/posts?search=node&sort=-titre&page=1&take=10`
+- `GET /api/tasks?done=false&search=express&sort=title&page=1&take=10`
+
+Les deux listes renvoient une page de résultats et le nombre total : `{ "data": [...], "meta": { "page": 1, "take": 10, "total": 63 } }`.
+
+`src/utils/query-builder.js` contient une version plus courte, `QueryBuilder`, qui lance aussi la requête. Le projet utilise `QueryBuilderSearch`, car l'appel à Prisma reste visible dans le modèle :
+
+```js
+const { data, total } = await new QueryBuilder(prisma.post)
+  .search(['titre', 'contenu'], query.search)
+  .sort(query.sort)
+  .paginate(query.page, query.take)
+  .run()
+```
+
 ## La documentation OpenAPI
 
 La documentation est générée à partir des schémas Zod, dans `src/docs/openapi.js`.
 
-Il y a deux façons de documenter une route :
-
-- La décrire à la main dans `src/docs/openapi.js`.
-- La déclarer avec `route()` : la documentation se génère toute seule. `POST /api/tasks` dans `src/routes/tasks.js` sert d'exemple.
+Quand vous ajoutez une route, décrivez-la dans `paths`, dans ce fichier.
 
 | Adresse ou commande | Rôle |
 | --- | --- |
@@ -133,11 +215,11 @@ Le dossier `src/websocket/` :
 | Fichier | Rôle |
 | --- | --- |
 | `index.js` | Démarre le WebSocket et suit les étapes d'une connexion |
-| `auth.js` | Vérifie le jeton |
-| `connections.js` | Retient les connexions ouvertes et leur envoie des messages |
+| `core/auth.js` | Vérifie le jeton |
+| `core/connections.js` | Retient les connexions ouvertes et leur envoie des messages |
 | `messages.js` | Déclare les routes des messages entrants |
-| `router.js` | Lit le JSON, valide les données avec Zod et appelle la route |
-| `heartbeat.js` | Ferme les connexions mortes, avec un ping toutes les 30 secondes |
+| `core/router.js` | Lit le JSON, valide les données avec Zod et appelle la route |
+| `core/heartbeat.js` | Ferme les connexions mortes, avec un ping toutes les 30 secondes |
 
 Dans `src/websocket/messages.js`, ajoutez une route par événement avant `export default router`. Le schéma Zod est facultatif. Chaque fonction reçoit l’identifiant de l’utilisateur connecté, les données du message et une fonction `reply` qui répond uniquement à cette connexion.
 
@@ -156,7 +238,7 @@ router.on('greet', greetSchema, ({ data, reply }) => {
 Pour envoyer un événement depuis un service :
 
 ```js
-import { sendToUser } from '../websocket/index.js'
+import { sendToUser } from '#websocket/index.js'
 
 sendToUser(userId, 'task:created', task)
 ```
@@ -166,13 +248,24 @@ sendToUser(userId, 'task:created', task)
 Pour ajouter par exemple des `projects`, copiez ce qui existe pour `tasks` :
 
 1. Ajoutez le modèle dans `prisma/schema.prisma`, puis lancez `npx prisma migrate dev` et `npx prisma generate`.
-2. Créez `src/models/project.js`.
-3. Créez `src/validators/projects.js`.
-4. Créez `src/services/projects.js`.
-5. Créez `src/controllers/projects.js`.
-6. Créez `src/routes/projects.js` et branchez-le dans `src/app.js`.
-7. Décrivez les routes dans `src/docs/openapi.js`, ou déclarez-les avec `route()`.
+2. Créez `src/models/project.model.js`.
+3. Créez `src/validators/project.validator.js`.
+4. Créez `src/services/project.service.js`.
+5. Créez `src/controllers/project.controller.js`.
+6. Créez `src/routes/project.router.js` et branchez-le dans `src/app.js`.
+7. Décrivez les routes dans `src/docs/openapi.js`.
 8. Ajoutez des tests dans `tests/`.
+
+## Les conventions
+
+`npm run lint` vérifie le code avec Oxlint et refuse :
+
+- CommonJS : `require()`, `module.exports` et les fichiers `.cjs`. Utilisez `import` et `export`.
+- Un fichier mal nommé, par exemple `src/routes/tasks.js` au lieu de `src/routes/task.router.js`.
+- Un contrôleur importé sous un autre nom que `TaskController`, `AuthController`, etc.
+- Un import de `#prisma.js` dans une route, un contrôleur ou un service : seuls les modèles parlent à la base.
+
+Les règles du projet sont dans `lint/project-rules.js`, la configuration dans `oxlint.config.js`.
 
 ## Les commandes
 
@@ -183,4 +276,6 @@ Pour ajouter par exemple des `projects`, copiez ce qui existe pour `tasks` :
 | `npm run seed` | Remplit la base avec des données d'exemple |
 | `npm run migrate` | Crée une migration et régénère le client Prisma |
 | `npm run openapi` | Écrit le fichier `openapi.json` |
+| `npm run lint` | Vérifie le code et les conventions |
+| `npm run lint:fix` | Corrige ce qui peut l'être automatiquement |
 | `npm test` | Lance les tests |

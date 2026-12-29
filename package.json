@@ -8,7 +8,9 @@
     "seed": "node --env-file=.env seed.js",
     "migrate": "prisma migrate dev && prisma generate",
     "pretest": "DATABASE_URL=file:./test.db prisma migrate deploy",
-    "test": "node --env-file=.env.test --test",
+    "lint": "oxlint -c oxlint.config.js .",
+    "lint:fix": "oxlint -c oxlint.config.js . --fix",
+    "test": "node --env-file=.env.test --test --test-concurrency=1",
     "openapi": "node --env-file=.env lib/generate-openapi.js",
     "studio": "npx prisma studio --url=\"file://./dev.db\""
   },
@@ -28,16 +30,24 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.1.0",
+    "oxlint": "^1.100.0",
     "pino-pretty": "^13.2.0",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "tsrs": "0.25.0-ts7.1.0-beta"
   },
   "allowScripts": {
     "argon2@0.45.3": true,
     "prisma@7.10.1": true,
     "better-sqlite3@12.11.1": true,
-    "@prisma/engines@7.10.1": true
+    "@prisma/engines@7.10.1": true,
+    "@scarf/scarf@1.4.0": true
   },
   "imports": {
     "#*": "./src/*"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
   }
 }

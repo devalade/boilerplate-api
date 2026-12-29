@@ -1,8 +1,8 @@
 import { validate } from '#validators/validate.js'
-import { createTaskSchema, updateTaskSchema } from '#validators/tasks.js'
-import { idParamSchema } from '#validators/params.js'
-import * as Task from '#models/task.js'
-import * as tasksService from '#services/tasks.js'
+import { createTaskSchema, listTasksSchema, updateTaskSchema } from '#validators/task.validator.js'
+import { idParamSchema } from '#validators/params.validator.js'
+import * as Task from '#models/task.model.js'
+import * as tasksService from '#services/task.service.js'
 import { NotFoundError } from '#errors.js'
 
 // Retrouve la tâche de l'URL et vérifie qu'elle appartient à l'utilisateur connecté.
@@ -17,7 +17,14 @@ async function findOwnTask(req) {
 }
 
 export async function list(req, res) {
-  res.json(await Task.findAllByUser(req.user.id))
+  const query = validate(listTasksSchema, req.query)
+
+  const { tasks, total } = await Task.findAllByUser(req.user.id, query)
+
+  res.json({
+    data: tasks,
+    meta: { page: query.page, take: query.take, total }
+  })
 }
 
 export async function getOne(req, res) {

@@ -2,11 +2,12 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
-import authRoutes from '#routes/auth.js'
-import tasksRoutes from '#routes/tasks.js'
-import docsRoutes from '#routes/docs.js'
-import { errorHandler } from '#middlewares/errors.js'
-import { apiLimiter } from '#middlewares/rate-limit.js'
+import authRoutes from '#routes/auth.router.js'
+import postsRoutes from '#routes/post.router.js'
+import tasksRoutes from '#routes/task.router.js'
+import docsRoutes from '#routes/docs.router.js'
+import { errorHandler } from '#middlewares/error.middleware.js'
+import { apiLimiter } from '#middlewares/rate-limit.middleware.js'
 import { env } from '#env.js'
 
 export const app = express()
@@ -23,6 +24,7 @@ app.get('/health', (req, res) => {
 })
 app.use('/api/auth', authRoutes)
 app.use('/api/tasks', tasksRoutes)
+app.use('/api/posts', postsRoutes)
 app.use(docsRoutes)
 
 app.use(errorHandler)

@@ -16,6 +16,23 @@ export const taskSchema = z.object({
   userId: z.number().int()
 })
 
+export const postSchema = z.object({
+  id: z.number().int(),
+  titre: z.string(),
+  contenu: z.string()
+})
+
+export const metaSchema = z.object({
+  page: z.number().int(),
+  take: z.number().int(),
+  total: z.number().int()
+})
+
+export const tokensSchema = z.object({
+  token: z.string(),
+  refreshToken: z.string()
+})
+
 export const errorSchema = z.object({
   error: z.string()
 })
@@ -26,6 +43,7 @@ export const validationErrorSchema = z.object({
 
 // Transforme un schéma Zod en schéma JSON pour OpenAPI.
 export function toSchema(zodSchema) {
-  const { $schema, ...schema } = z.toJSONSchema(zodSchema, { io: 'input' })
+  const schema = z.toJSONSchema(zodSchema, { io: 'input' })
+  delete schema.$schema
   return schema
 }

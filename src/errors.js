@@ -1,5 +1,5 @@
 // Les erreurs de l'application. Lancez-les avec throw : le middleware
-// src/middlewares/errors.js les transforme en réponse JSON avec le bon statut.
+// src/middlewares/error.middleware.js les transforme en réponse JSON avec le bon statut.
 
 export class AppError extends Error {
   constructor(message, status) {

@@ -1,12 +1,10 @@
-import { z } from 'zod'
-import { registerSchema, loginSchema } from '#validators/auth.js'
-import { updateTaskSchema } from '#validators/tasks.js'
-import { userSchema, taskSchema, errorSchema, validationErrorSchema, toSchema } from '#docs/schemas.js'
-import { documentedPaths } from '#docs/route.js'
+import { registerSchema, loginSchema, refreshTokenSchema } from '#validators/auth.validator.js'
+import { listQueriesSchema } from '#validators/post.validator.js'
+import { createTaskSchema, listTasksSchema, updateTaskSchema } from '#validators/task.validator.js'
+import { userSchema, taskSchema, postSchema, metaSchema, tokensSchema, errorSchema, validationErrorSchema, toSchema } from '#docs/schemas.js'
 
 // La documentation est générée à partir des schémas Zod des validateurs.
 // Quand un validateur change, la documentation change avec lui.
-// Les routes déclarées avec route() (src/docs/route.js) s'ajoutent toutes seules.
 
 function ref(name) {
   return { $ref: `#/components/schemas/${name}` }
@@ -29,6 +27,18 @@ function response(description, schema) {
   }
 }
 
+// Une page de résultats : { data: [...], meta: { page, take, total } }.
+function page(description, name) {
+  return response(description, {
+    type: 'object',
+    required: ['data', 'meta'],
+    properties: {
+      data: { type: 'array', items: ref(name) },
+      meta: ref('Meta')
+    }
+  })
+}
+
 const invalid = response('Données invalides', ref('ValidationError'))
 const unauthorized = response('Jeton manquant ou invalide', ref('Error'))
 const notFound = response('Ressource introuvable', ref('Error'))
@@ -41,7 +51,13 @@ const idParam = {
   schema: { type: 'integer', minimum: 1 }
 }
 
-const baseDocument = {
+// Transforme un schéma Zod en paramètres d'URL, par exemple ?search=node&sort=title.
+function queryParams(zodSchema) {
+  return Object.entries(toSchema(zodSchema).properties)
+    .map(([name, schema]) => ({ name, in: 'query', schema }))
+}
+
+export const openapiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'Boilerplate API',
@@ -49,7 +65,7 @@ const baseDocument = {
     description: 'Authentification, tâches et WebSocket (ws://localhost:3000/ws?token=<jeton>).'
   },
   servers: [{ url: 'http://localhost:3000' }],
-  tags: [{ name: 'Authentification' }, { name: 'Tâches' }],
+  tags: [{ name: 'Authentification' }, { name: 'Tâches' }, { name: 'Articles' }],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
@@ -57,8 +73,13 @@ const baseDocument = {
     schemas: {
       User: toSchema(userSchema),
       Task: toSchema(taskSchema),
+      Post: toSchema(postSchema),
+      Meta: toSchema(metaSchema),
       RegisterInput: toSchema(registerSchema),
       LoginInput: toSchema(loginSchema),
+      RefreshInput: toSchema(refreshTokenSchema),
+      Tokens: toSchema(tokensSchema),
+      CreateTaskInput: toSchema(createTaskSchema),
       UpdateTaskInput: toSchema(updateTaskSchema),
       Error: toSchema(errorSchema),
       ValidationError: toSchema(validationErrorSchema)
@@ -73,20 +94,43 @@ const baseDocument = {
         responses: {
           201: response('Compte créé', ref('User')),
           400: invalid,
-          409: response('Email déjà utilisé', ref('Error'))
+          409: response('Email pris au même moment par une autre requête', ref('Error'))
         }
       }
     },
     '/api/auth/login': {
       post: {
         tags: ['Authentification'],
-        summary: 'Se connecter et recevoir un jeton',
+        summary: 'Se connecter et recevoir les jetons',
         requestBody: body('LoginInput'),
         responses: {
-          200: response('Jeton de connexion', toSchema(z.object({ token: z.string() }))),
+          200: response('Jetons de connexion', ref('Tokens')),
           400: invalid,
           401: response('Email ou mot de passe incorrect', ref('Error')),
           429: response('Trop de tentatives', ref('Error'))
+        }
+      }
+    },
+    '/api/auth/refresh': {
+      post: {
+        tags: ['Authentification'],
+        summary: 'Échanger le jeton de rafraîchissement contre de nouveaux jetons',
+        requestBody: body('RefreshInput'),
+        responses: {
+          200: response('Nouveaux jetons', ref('Tokens')),
+          400: invalid,
+          401: response('Session expirée', ref('Error'))
+        }
+      }
+    },
+    '/api/auth/logout': {
+      post: {
+        tags: ['Authentification'],
+        summary: 'Fermer la session',
+        requestBody: body('RefreshInput'),
+        responses: {
+          204: response('Session fermée'),
+          400: invalid
         }
       }
     },
@@ -106,8 +150,21 @@ const baseDocument = {
         tags: ['Tâches'],
         summary: 'Lister mes tâches',
         security: withToken,
+        parameters: queryParams(listTasksSchema),
         responses: {
-          200: response('Liste des tâches', { type: 'array', items: ref('Task') }),
+          400: invalid,
+          200: page('Liste des tâches', 'Task'),
+          401: unauthorized
+        }
+      },
+      post: {
+        tags: ['Tâches'],
+        summary: 'Créer une tâche',
+        security: withToken,
+        requestBody: body('CreateTaskInput'),
+        responses: {
+          201: response('Tâche créée', ref('Task')),
+          400: invalid,
           401: unauthorized
         }
       }
@@ -146,15 +203,17 @@ const baseDocument = {
           404: notFound
         }
       }
+    },
+    '/api/posts': {
+      get: {
+        tags: ['Articles'],
+        summary: 'Lister les articles',
+        parameters: queryParams(listQueriesSchema),
+        responses: {
+          200: page('Liste des articles', 'Post'),
+          400: invalid
+        }
+      }
     }
   }
-}
-
-// Assemble le document : les routes écrites ci-dessus et celles déclarées avec route().
-export function buildOpenapiDocument() {
-  const paths = { ...baseDocument.paths }
-  for (const [path, operations] of Object.entries(documentedPaths)) {
-    paths[path] = { ...paths[path], ...operations }
-  }
-  return { ...baseDocument, paths }
 }
