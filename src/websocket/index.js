@@ -1,7 +1,7 @@
 import { WebSocketServer } from 'ws'
 import { getUserId } from '#websocket/auth.js'
 import { addConnection, send } from '#websocket/connections.js'
-import { handleMessage } from '#websocket/messages.js'
+import router from '#websocket/messages.js'
 import { startHeartbeat, watchConnection } from '#websocket/heartbeat.js'
 
 export { sendToUser } from '#websocket/connections.js'
@@ -26,8 +26,6 @@ export function setupWebSocket(server) {
     send(socket, 'connected', { userId })
 
     // 3. Écouter les messages envoyés par le client.
-    socket.on('message', (raw) => {
-      handleMessage(socket, raw)
-    })
+    router.listen(socket)
   })
 }

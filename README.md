@@ -135,8 +135,23 @@ Le dossier `src/websocket/` :
 | `index.js` | Démarre le WebSocket et suit les étapes d'une connexion |
 | `auth.js` | Vérifie le jeton |
 | `connections.js` | Retient les connexions ouvertes et leur envoie des messages |
-| `messages.js` | Valide avec Zod et traite les messages envoyés par le client |
+| `messages.js` | Déclare les routes des messages entrants |
+| `router.js` | Lit le JSON, valide les données avec Zod et appelle la route |
 | `heartbeat.js` | Ferme les connexions mortes, avec un ping toutes les 30 secondes |
+
+Dans `src/websocket/messages.js`, ajoutez une route par événement avant `export default router`. Le schéma Zod est facultatif. Chaque fonction reçoit l’identifiant de l’utilisateur connecté, les données du message et une fonction `reply` qui répond uniquement à cette connexion.
+
+```js
+router.on('profile', ({ userId, reply }) => {
+  reply('profile', { userId })
+})
+
+const greetSchema = z.object({ name: z.string().min(1) })
+
+router.on('greet', greetSchema, ({ data, reply }) => {
+  reply('greeting', { message: `Bonjour ${data.name}` })
+})
+```
 
 Pour envoyer un événement depuis un service :
 
